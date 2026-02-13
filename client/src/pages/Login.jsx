@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,37 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  useLoginUserMutation,
+  useRegisterUserMutation,
+} from "@/features/api/authApi";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 const Login = () => {
-
   const [loginInput, setLoginInput] = useState({
     email: "",
     password: "",
   });
+
+  const [
+    registerUser,
+    {
+      data: registerData,
+      error: registerError,
+      isLoading: registerIsLoading,
+      isSuccess: registerIsSuccess,
+    },
+  ] = useRegisterUserMutation();
+  const [
+    loginUser,
+    {
+      data: loginData,
+      error: loginError,
+      isLoading: loginIsLoading,
+      isSuccess: loginIsSuccess,
+    },
+  ] = useLoginUserMutation();
 
   const [signupInput, setSignupInput] = useState({
     name: "",
@@ -27,23 +51,63 @@ const Login = () => {
     password: "",
   });
 
-  const changeInputHandler = (e , type) => {
+  const changeInputHandler = (e, type) => {
     const { name, value } = e.target;
-    if(type === "signup") {
+    if (type === "signup") {
       setSignupInput({
-        ...signupInput, [name]: value
+        ...signupInput,
+        [name]: value,
       });
     } else {
       setLoginInput({
-        ...loginInput, [name]: value
+        ...loginInput,
+        [name]: value,
       });
     }
   };
 
-  const handleRegisteration = (type) => {
+  const handleRegisteration = async (type) => {
     const inputData = type === "signup" ? signupInput : loginInput;
-    console.log(inputData);
-  }
+    const action = type === "signup" ? registerUser : loginUser;
+    await action(inputData);
+  };
+
+  useEffect(() => {
+
+    if (registerIsSuccess && registerData) {
+      toast.success(registerData.message || "Registration successful!",{
+        action: {
+          label: "Undo",
+          onClick: () => console.log("Undo"),
+        },
+      });
+    }
+    if (loginIsSuccess && loginData) {
+      toast.success(loginData.message || "Login successful!",{
+        action: {
+          label: "Undo",
+          onClick: () => console.log("Undo"),
+        },
+      });
+    }
+    if (registerError) {
+      toast.error(registerError.data?.message || "Registration failed!",{
+        action: {
+          label: "Undo",
+          onClick: () => console.log("Undo"),
+        },
+      });
+    }
+    if (loginError) {
+      toast.error(loginError.data?.message || "Login failed!",{
+        action: {
+          label: "Undo",
+          onClick: () => console.log("Undo"),
+        },
+      });
+    }
+
+  }, [registerData, registerError, loginData, loginError , registerIsSuccess, loginIsSuccess , registerIsLoading, loginIsLoading]);
 
   return (
     <div>
@@ -51,7 +115,7 @@ const Login = () => {
       <div className="flex justify-center items-center ">
         <Tabs defaultValue="signup" className="w-[400px]">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger  value="signup">Signup</TabsTrigger>
+            <TabsTrigger value="signup">Signup</TabsTrigger>
             <TabsTrigger value="password">Password</TabsTrigger>
           </TabsList>
           <TabsContent value="signup">
@@ -75,7 +139,7 @@ const Login = () => {
                         value={signupInput.name}
                         onChange={(e) => changeInputHandler(e, "signup")}
                         placeholder="Your Name"
-                        required ="true"
+                        required="true"
                       />
                     </div>
                     <div className="grid gap-2">
@@ -87,7 +151,7 @@ const Login = () => {
                         value={signupInput.email}
                         onChange={(e) => changeInputHandler(e, "signup")}
                         placeholder="m@example.com"
-                        required ="true"
+                        required="true"
                       />
                     </div>
                     <div className="grid gap-2">
@@ -100,19 +164,33 @@ const Login = () => {
                           Forgot your password?
                         </a>
                       </div>
-                      <Input 
-                      id="password" 
-                      name="password"
-                      value={signupInput.password}
-                      onChange={(e) => changeInputHandler(e, "signup")}
-                      type="password" required ="true" />
+                      <Input
+                        id="password"
+                        name="password"
+                        value={signupInput.password}
+                        onChange={(e) => changeInputHandler(e, "signup")}
+                        type="password"
+                        required="true"
+                      />
                     </div>
                   </div>
                 </form>
               </CardContent>
               <CardFooter className="flex-col gap-2">
-                <Button type="submit" className="w-full" onClick={() => handleRegisteration("signup")}>
-                  Singup
+                <Button
+                  type="submit"
+                  disabled={registerIsLoading}
+                  className="w-full"
+                  onClick={() => handleRegisteration("signup")}
+                >
+                  {registerIsLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait
+                    </>
+                  ) : (
+                    "Signup"
+                  )}
                 </Button>
                 <Button variant="outline" className="w-full">
                   Login with Google
@@ -141,7 +219,7 @@ const Login = () => {
                         value={loginInput.email}
                         onChange={(e) => changeInputHandler(e, "login")}
                         placeholder="m@example.com"
-                        required ="true"
+                        required="true"
                       />
                     </div>
                     <div className="grid gap-2">
@@ -154,19 +232,37 @@ const Login = () => {
                           Forgot your password?
                         </a>
                       </div>
-                      <Input   
-                        id="password" 
+                      <Input
+                        id="password"
                         name="password"
                         value={loginInput.password}
                         onChange={(e) => changeInputHandler(e, "login")}
-                        type="password" required ="true" />
+                        type="password"
+                        required="true"
+                      />
                     </div>
                   </div>
                 </form>
               </CardContent>
               <CardFooter className="flex-col gap-2">
-                <Button type="submit" className="w-full" onClick={() => handleRegisteration("login")}>
-                  Login
+                <Button
+                  type="submit"
+                  disabled={loginIsLoading}
+                  className="w-full"
+                  onClick={() => handleRegisteration("login")}
+                >
+                  {
+                    loginIsLoading ? (
+                      <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait
+                      </>
+                    )   : (
+                      "Login"
+                    )
+                  }
+
+
                 </Button>
                 <Button variant="outline" className="w-full">
                   Login with Google
